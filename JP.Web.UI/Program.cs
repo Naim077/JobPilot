@@ -4,6 +4,7 @@ using JP.Entities.Identity;
 using JP.Facade;
 using JP.Web.UI.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,8 +13,22 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<HttpContextCurrentUser>();
 builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<HttpContextCurrentUser>());
 
-// Data Protection for encrypting OAuth tokens and notification channel endpoints
-builder.Services.AddDataProtection();
+// Shared Data Protection key ring: Web UI encrypts mailbox OAuth tokens and Web Service decrypts them.
+var dataProtectionKeyPath = builder.Configuration["DataProtection:KeyRingPath"];
+if (string.IsNullOrWhiteSpace(dataProtectionKeyPath))
+{
+    dataProtectionKeyPath = Path.GetFullPath(Path.Combine(
+        builder.Environment.ContentRootPath, "..", "JP.Web.UI", "App_Data", "DataProtection-Keys"));
+}
+else if (!Path.IsPathRooted(dataProtectionKeyPath))
+{
+    dataProtectionKeyPath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, dataProtectionKeyPath));
+}
+
+Directory.CreateDirectory(dataProtectionKeyPath);
+builder.Services.AddDataProtection()
+    .SetApplicationName(builder.Configuration["DataProtection:ApplicationName"] ?? "JobPilot")
+    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeyPath));
 
 // Microsoft SQL Server / EF Core 10 Data Access layer
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
