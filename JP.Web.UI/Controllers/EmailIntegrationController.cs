@@ -10,6 +10,7 @@ using JP.Web.UI.Models;
 using JP.Web.UI.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace JP.Web.UI.Controllers;
 
@@ -75,7 +76,7 @@ public sealed class EmailIntegrationController : AuthorizedControllerBase
                 SameSite = SameSiteMode.Lax,
                 IsEssential = true,
                 Path = "/EmailIntegration",
-                Expires = DateTimeOffset.UtcNow.Add(OAuthStateLifetime
+                Expires = DateTimeOffset.UtcNow.Add(OAuthStateLifetime)
             });
 
             return Redirect(_googleOAuth.BuildAuthorizationUrl(redirectUri, protectedState));
