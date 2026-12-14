@@ -1,0 +1,26 @@
+@model CvUploadViewModel
+@{
+    ViewData["Title"] = "Import CV";
+}
+
+<div class="container py-4" style="max-width: 760px;">
+    <h2 class="fw-bold mb-2">Import your CV with AI</h2>
+    <p class="text-muted">Upload a PDF or DOCX. JobPilot will extract your profile information, then let you review it before saving.</p>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <form asp-action="Parse" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+                <label asp-for="File" class="form-label fw-semibold">CV file</label>
+                <input asp-for="File" type="file" class="form-control" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required />
+                <span asp-validation-for="File" class="text-danger small"></span>
+                <div class="form-text">PDF or DOCX, maximum 25 MB. Scanned PDFs without selectable text are not supported yet.</div>
+                <button type="submit" class="btn btn-primary mt-3">
+                    <i class="bi bi-magic me-1"></i> Extract CV information
+                </button>
+                <a asp-controller="ProfileVault" asp-action="Index" class="btn btn-outline-secondary mt-3">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
