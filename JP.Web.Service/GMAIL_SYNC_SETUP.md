@@ -1,64 +1,62 @@
 # JobPilot Gmail selective mailbox sync
 
-The Gmail worker runs inside `JP.Web.Service`. It processes queued `ImportJob` records and imports only likely job-application correspondence.
+The Gmail worker runs inside `JP.Web.Service`. It processes queued import jobs and schedules incremental scans automatically.
 
-## What is imported
+## Selective email import
 
 The worker uses two filters:
 
-1. Gmail `users.messages.list` query restricted to job, application, recruiter, interview, assessment, offer and related phrases within the selected date range.
-2. A second relevance classifier checks each candidate's subject and text body before saving it.
+1. Gmail search restricts candidate messages to job/application/recruiter/interview/assessment/offer phrases in the date range.
+2. A second relevance classifier checks the subject and text body before saving a message.
 
-Messages that pass the filter are stored with sender, recipients, subject, a snippet (up to 300 characters), received timestamp and classification. Full message bodies and attachments are not stored.
+Imported records contain sender, recipients, subject, received time, classification, and a snippet up to 300 characters. The full message body and attachments are not persisted.
 
 The worker:
-- imports inbound messages only (sent messages are excluded);
-- does not include Spam or Trash;
-- excludes common newsletters and digest emails unless they contain direct application/interview evidence;
-- checks the exact UTC date range after Gmail returns candidate messages;
-- avoids duplicate messages using the existing provider message ID uniqueness rule;
-- processes up to 500 candidates per import job;
+- imports inbound messages only; excludes sent messages;
+- excludes Spam and Trash;
+- rejects common newsletters and digests unless direct application/interview signals are present;
+- verifies each message's actual timestamp against the requested UTC range;
+- relies on the existing provider-message-ID unique index to prevent duplicate rows;
+- processes up to 500 search candidates per import job;
 - currently supports Google Gmail accounts only.
 
-Job-related messages include application acknowledgements and updates, recruiter communication, interviews, assessments, job offers, rejections, shortlist notifications and job alerts. The classifier is deliberately conservative, but no keyword filter can be perfect; check the review queue for false positives or missed messages.
+No keyword filter is perfect. Check the review queue for false positives and missed messages.
 
-## Required OAuth scope
+## OAuth and initial connection
 
-Connect Gmail with:
+Configure the one-click Google OAuth flow by following [JP.Web.UI/GOOGLE_OAUTH_SETUP.md](../JP.Web.UI/GOOGLE_OAUTH_SETUP.md).
+
+Users now connect through **Mailbox Sync → Continue with Google**. No manual access-token or refresh-token copy/paste is required.
+
+The authorization requests:
 
 ```text
+openid
+email
 https://www.googleapis.com/auth/gmail.readonly
 ```
 
-Do not use your Gmail password. Use an OAuth access token and, for ongoing unattended imports, a refresh token.
+The flow requests offline access, validates OAuth state, exchanges the one-time code on the server, verifies the Gmail profile, and encrypts both access and refresh tokens using the shared Data Protection key ring.
 
-## Configure Google OAuth refresh credentials
+## Automatic refresh and sync schedule
 
-Create OAuth credentials in Google Cloud Console for the same OAuth client that issued the refresh token. Enable the Gmail API and configure the OAuth consent screen.
+- The initial 30-day job-related scan is queued immediately after Google authorization.
+- The Web Service worker checks for due accounts every minute.
+- A new incremental scan is queued after the account has been at least five minutes since its last successful sync.
+- Incremental scans overlap the previous sync window by three minutes to avoid missing messages at the time boundary.
+- The unique provider message ID index prevents duplicate stored messages.
+- Expired access tokens are refreshed using the stored refresh token and the Google OAuth client credentials.
+- Recent failures are backed off for 15 minutes to avoid repeatedly queuing a broken mailbox.
 
-The client ID and secret are required only when the access token needs refreshing.
-
-From the solution root, initialize user secrets for Web Service if it does not already have a UserSecretsId:
-
-```powershell
-dotnet user-secrets init --project JP.Web.Service
-dotnet user-secrets set "GoogleOAuth:ClientId" "YOUR_GOOGLE_OAUTH_CLIENT_ID" --project JP.Web.Service
-dotnet user-secrets set "GoogleOAuth:ClientSecret" "YOUR_GOOGLE_OAUTH_CLIENT_SECRET" --project JP.Web.Service
-```
-
-The refresh token must have been issued to that OAuth client and with offline access. If the refresh token was issued by OAuth Playground's built-in client, configure the matching client credentials or re-authorize with your own client.
+The sync is scheduled polling, not Gmail Pub/Sub push notifications. Gmail push can be added later if the product needs near-real-time notifications and Cloud Pub/Sub infrastructure.
 
 ## Shared Data Protection key ring
 
-The Web UI protects mailbox tokens and the Web Service worker unprotects them. Both projects now use:
-- Data Protection application name: `JobPilot`
-- shared key-ring path: `JP.Web.UI/App_Data/DataProtection-Keys`
+The UI protects OAuth credentials and the Web Service decrypts them. Both projects must use:
+- application name: `JobPilot`;
+- key ring: `JP.Web.UI/App_Data/DataProtection-Keys`.
 
-That directory is ignored by Git and must be kept private and backed up securely. Do not delete it while encrypted account tokens depend on it.
-
-Because the previous UI used its default Data Protection configuration, existing mailbox tokens may not decrypt with the new shared key ring. After deploying this change, reconnect the mailbox once through the UI to store tokens using the shared key ring.
-
-For multiple machines or production deployments, configure the same protected/shared key ring and application name on every UI and Web Service instance. Use a secure shared location and protect the key ring at rest.
+The folder is ignored by Git. Keep it private, back it up securely, and do not delete it while encrypted mailbox credentials are stored. Reconnect accounts that were encrypted using the old default key ring.
 
 ## Run both applications
 
@@ -74,22 +72,23 @@ Terminal 2 — Web UI:
 dotnet run --project JP.Web.UI
 ```
 
-The UI alone does not run the Gmail worker. The Web Service polls for queued import jobs every five seconds.
+Both applications must use the same database and shared Data Protection key ring. The worker is hosted in Web Service; running only Web UI will not process import jobs.
 
-## Use it
+## Verify
 
-1. Sign in to JobPilot.
-2. Open **Mailbox Sync**.
-3. Reconnect Google with a valid Gmail readonly access token and refresh token. Enter the access token lifetime in seconds (Google commonly returns 3600).
-4. Click **Import 30d**.
-5. Refresh the Mailbox Sync page to see Queued, Running, Done or Failed status and the number of job-related messages imported.
+1. Connect Gmail using **Continue with Google**.
+2. Confirm that an initial 30-day job appears in Recent Mailbox Imports.
+3. Keep Web Service running.
+4. Confirm the job reaches Done and that the FoundCount reflects job-related messages only.
+5. Leave the account connected. New job-related messages are checked automatically every five minutes after a successful sync.
 
-The existing ImportJob table already has status, progress, found_count, error and finished_at fields; this worker does not require a database migration.
+The existing ImportJob table already contains status, progress, found_count, error and finished_at, so this feature does not require a database migration.
 
 ## Troubleshooting
 
-- **Job remains Queued:** Make sure `JP.Web.Service` is running and connected to the same database.
-- **Job fails with reauthorization:** Reconnect Gmail with `gmail.readonly` and offline access, include a refresh token, and ensure the Web Service has matching OAuth client credentials.
-- **Shared key ring decryption error:** Ensure UI and Service use the same `DataProtection:ApplicationName` and `DataProtection:KeyRingPath`. Reconnect the mailbox after the shared key ring is set up.
-- **No emails imported:** The worker only imports messages matching the Gmail query and the second-stage classifier. Confirm that messages fall within the selected date range and relate to an application, recruiter, interview, assessment, offer or job alert.
-- **Permission denied:** Re-authorize with the Gmail readonly scope. The `gmail.metadata` scope is insufficient because the worker reads message bodies to filter job-related content.
+- **OAuth redirect mismatch:** Register the exact callback URL `https://localhost:7210/EmailIntegration/GoogleCallback` in Google Cloud Console, or configure the exact actual port in `GoogleOAuth:RedirectUri`.
+- **Job remains Queued:** Keep `JP.Web.Service` running and ensure it uses the same database as Web UI.
+- **Reauthorization required:** Confirm Web Service User Secrets contain the same OAuth ClientId and ClientSecret used when the refresh token was issued.
+- **Data Protection error:** Ensure the applications share the same Data Protection application name and key-ring path. Reconnect a mailbox that was stored using the old key ring.
+- **No messages found:** Verify the date range and Gmail readonly permission. The worker intentionally does not ingest unrelated mail and may reject newsletters or messages without recognizable job context.
+- **OAuth Testing status:** External apps in Testing may receive refresh tokens that expire after seven days for Gmail scopes. See the Google OAuth setup guide before relying on unattended sync long term.
