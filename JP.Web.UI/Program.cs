@@ -69,6 +69,12 @@ builder.Services.AddJobPilotFacades();
 // Local document storage helper for Profile Vault uploads
 builder.Services.AddScoped<LocalDocumentStorageService>();
 
+// Server-side Google OAuth authorization-code exchange and Gmail profile verification.
+builder.Services.AddHttpClient<GoogleOAuthClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
 // Gemini CV parser is hosted separately in the cv-parser FastAPI service.
 var cvParserBaseUrl = builder.Configuration["Services:CvParser:BaseUrl"] ?? "http://127.0.0.1:8001/";
 if (!Uri.TryCreate(cvParserBaseUrl, UriKind.Absolute, out var cvParserUri))

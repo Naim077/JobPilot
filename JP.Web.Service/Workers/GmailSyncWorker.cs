@@ -32,7 +32,9 @@ public sealed class GmailSyncWorker : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("JobPilot Gmail synchronization worker started.");
+        _logger.LogInformation("JobPilot Gmail synchronization worker started. Automatic mailbox polling interval: 5 minutes.");
+
+        var nextAutomaticQueueCheckUtc = DateTimeOffset.MinValue;
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -40,6 +42,20 @@ public sealed class GmailSyncWorker : BackgroundService
             {
                 using var scope = _scopeFactory.CreateScope();
                 var emailFacade = scope.ServiceProvider.GetRequiredService<IJobPilotFacade>().Emails;
+
+                // Periodically enqueue incremental scans for every active Gmail account.
+                // The facade skips accounts with a queued/running job and backs off after failures.
+                if (DateTimeOffset.UtcNow >= nextAutomaticQueueCheckUtc)
+                {
+                    var queueResult = await emailFacade.QueueDueMailboxSyncJobsAsync(
+                        DateTimeOffset.UtcNow.AddMinutes(-5),
+                        stoppingToken);
+
+                    if (!queueResult.IsSuccess)
+                        _logger.LogError("Could not queue automatic Gmail sync jobs.");
+
+                    nextAutomaticQueueCheckUtc = DateTimeOffset.UtcNow.AddMinutes(1);
+                }
 
                 var claim = await emailFacade.ClaimNextMailboxImportJobAsync(stoppingToken);
                 if (!claim.IsSuccess)
