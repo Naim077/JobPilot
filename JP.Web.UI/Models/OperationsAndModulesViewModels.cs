@@ -54,6 +54,7 @@ public sealed class EmailIntegrationIndexViewModel
     public IReadOnlyList<ConnectedAccount> ConnectedAccounts { get; set; } = [];
     public IReadOnlyList<EmailMessage> MessagesNeedingReview { get; set; } = [];
     public IReadOnlyList<Application> RecentApplications { get; set; } = [];
+    public IReadOnlyList<ImportJob> ImportJobs { get; set; } = [];
 }
 
 public sealed class ConnectMailboxFormModel
@@ -63,10 +64,12 @@ public sealed class ConnectMailboxFormModel
     public string ProviderAccountId { get; set; } = string.Empty;
     [Required, EmailAddress, StringLength(320)]
     public string EmailAddress { get; set; } = string.Empty;
-    public string ScopesCsv { get; set; } = "mail.read, mail.send";
+    public string ScopesCsv { get; set; } = "https://www.googleapis.com/auth/gmail.readonly";
     [Required]
     public string AccessTokenPlain { get; set; } = string.Empty;
     public string? RefreshTokenPlain { get; set; }
+    [Range(60, 86400)]
+    public int TokenLifetimeSeconds { get; set; } = 3600;
 }
 
 public sealed class FormEngineIndexViewModel
