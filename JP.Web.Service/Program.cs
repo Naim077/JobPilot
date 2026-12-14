@@ -5,6 +5,9 @@ using JP.DataAccess.Interface;
 using JP.Entities.Identity;
 using JP.Facade;
 using JP.Web.Service.Infrastructure;
+using JP.Web.Service.Email;
+using JP.Web.Service.Workers;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
@@ -19,8 +22,38 @@ builder.Services.AddScoped<ApiCurrentUser>();
 builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<ApiCurrentUser>());
 builder.Services.AddSingleton<JwtTokenService>();
 
+// The UI and Web Service must share this key ring and application name because
+// the UI protects OAuth tokens and the Gmail worker unprotects them.
+var dataProtectionKeyPath = builder.Configuration["DataProtection:KeyRingPath"];
+if (string.IsNullOrWhiteSpace(dataProtectionKeyPath))
+{
+    dataProtectionKeyPath = Path.GetFullPath(Path.Combine(
+        builder.Environment.ContentRootPath, "..", "JP.Web.UI", "App_Data", "DataProtection-Keys"));
+}
+else if (!Path.IsPathRooted(dataProtectionKeyPath))
+{
+    dataProtectionKeyPath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, dataProtectionKeyPath));
+}
+
+Directory.CreateDirectory(dataProtectionKeyPath);
+builder.Services.AddDataProtection()
+    .SetApplicationName(builder.Configuration["DataProtection:ApplicationName"] ?? "JobPilot")
+    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeyPath));
+
 builder.Services.AddJobPilotDataAccess(connectionString);
 builder.Services.AddJobPilotFacades();
+
+// Gmail API clients and the selective mailbox import worker.
+builder.Services.AddHttpClient<GmailApiClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(45);
+});
+builder.Services.AddHttpClient<GoogleOAuthTokenClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddScoped<JobRelatedEmailClassifier>();
+builder.Services.AddHostedService<GmailSyncWorker>();
 
 builder.Services
     .AddIdentityCore<AppUser>(options =>
