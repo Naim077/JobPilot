@@ -175,6 +175,76 @@ public sealed class EmailIntegrationFacade : IEmailIntegrationFacade
         }
     }
 
+    public async Task<FacadeResult<IReadOnlyList<ImportJob>>> GetMailboxImportJobsAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+        => FacadeResult<IReadOnlyList<ImportJob>>.Success(
+            await _uow.Emails.GetImportJobsForUserAsync(userId, cancellationToken));
+
+    public async Task<FacadeResult<ImportJob?>> ClaimNextMailboxImportJobAsync(
+        CancellationToken cancellationToken = default)
+        => FacadeResult<ImportJob?>.Success(
+            await _uow.Emails.TryClaimNextImportJobAsync(cancellationToken));
+
+    public async Task<FacadeResult> UpdateMailboxImportJobProgressAsync(
+        Guid importJobId,
+        ImportJobStatus status,
+        int progress,
+        int foundCount,
+        string? error = null,
+        DateTimeOffset? finishedAt = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (importJobId == Guid.Empty)
+            return FacadeResult.Failure(FacadeErrorCode.ValidationFailed, "ImportJobId is required.");
+
+        await _uow.Emails.UpdateImportJobProgressAsync(
+            importJobId, status, progress, foundCount, error, finishedAt, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
+        return FacadeResult.Success();
+    }
+
+    public async Task<FacadeResult> UpdateMailboxOAuthTokensAsync(
+        Guid accountId,
+        byte[] accessTokenEnc,
+        byte[]? refreshTokenEnc,
+        DateTimeOffset? tokenExpiresAt,
+        CancellationToken cancellationToken = default)
+    {
+        if (accountId == Guid.Empty || accessTokenEnc.Length == 0)
+            return FacadeResult.Failure(FacadeErrorCode.ValidationFailed, "AccountId and an encrypted access token are required.");
+
+        await _uow.Emails.UpdateOAuthTokensAsync(
+            accountId, accessTokenEnc, refreshTokenEnc, tokenExpiresAt, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
+        return FacadeResult.Success();
+    }
+
+    public async Task<FacadeResult> MarkMailboxAccountNeedsReconnectAsync(
+        Guid accountId,
+        string reason,
+        CancellationToken cancellationToken = default)
+    {
+        if (accountId == Guid.Empty)
+            return FacadeResult.Failure(FacadeErrorCode.ValidationFailed, "AccountId is required.");
+
+        await _uow.Emails.UpdateAccountStatusAsync(
+            accountId, ConnectedAccountStatus.Error, reason, cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
+        return FacadeResult.Success();
+    }
+
+    public async Task<FacadeResult> UpdateMailboxSyncStateAsync(
+        Guid accountId,
+        DateTimeOffset syncedAt,
+        CancellationToken cancellationToken = default)
+    {
+        await _uow.Emails.UpdateSyncStateAsync(
+            accountId, syncCursor: null, syncedAt, lastError: null, cancellationToken: cancellationToken);
+        await _uow.SaveChangesAsync(cancellationToken);
+        return FacadeResult.Success();
+    }
+
     public async Task<FacadeResult<ImportJob>> StartMailboxImportAsync(ImportJob importJob, CancellationToken cancellationToken = default)
     {
         var v = new ValidationCollector()
