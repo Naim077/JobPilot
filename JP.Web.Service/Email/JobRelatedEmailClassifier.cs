@@ -20,6 +20,7 @@ public sealed class JobRelatedEmailClassifier
         "application update",
         "update on your application",
         "application for",
+        "your application",
         "regarding your application",
         "your candidacy",
         "candidate for the",
