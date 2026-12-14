@@ -276,6 +276,11 @@ public sealed class GmailSyncWorker : BackgroundService
             throw new GmailReauthorizationRequiredException(
                 "Gmail denied message access. Reconnect using the Gmail readonly permission.");
         }
+        catch (GmailApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            // The message may have been deleted after the list operation.
+            return false;
+        }
 
         var receivedAt = GetReceivedAt(message);
         if (receivedAt < job.RangeFrom || receivedAt > job.RangeTo)
