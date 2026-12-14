@@ -249,6 +249,59 @@ public sealed class EmailIntegrationFacade : IEmailIntegrationFacade
         return FacadeResult.Success();
     }
 
+    public async Task<FacadeResult<int>> QueueDueMailboxSyncJobsAsync(
+        DateTimeOffset dueBeforeUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var dueAccounts = await _uow.Emails.GetActiveAccountsDueForSyncAsync(dueBeforeUtc, cancellationToken);
+        var queuedCount = 0;
+
+        foreach (var account in dueAccounts.Where(a => a.Provider == EmailProvider.Google))
+        {
+            var accountJobs = (await _uow.Emails.GetImportJobsForUserAsync(account.UserId, cancellationToken))
+                .Where(job => job.ConnectedAccountId == account.Id)
+                .ToList();
+
+            if (accountJobs.Any(job =>
+                    job.Status == ImportJobStatus.Queued ||
+                    job.Status == ImportJobStatus.Running))
+            {
+                continue;
+            }
+
+            // Avoid retry storms for a mailbox whose last automatic run failed.
+            if (accountJobs.Any(job =>
+                    job.Status == ImportJobStatus.Failed &&
+                    job.CreatedAt >= now.AddMinutes(-15)))
+            {
+                continue;
+            }
+
+            var rangeFrom = account.LastSyncAt?.AddMinutes(-3) ?? now.AddDays(-30);
+            if (rangeFrom >= now)
+                rangeFrom = now.AddMinutes(-3);
+
+            await _uow.Emails.AddImportJobAsync(new ImportJob
+            {
+                Id = Guid.CreateVersion7(),
+                UserId = account.UserId,
+                ConnectedAccountId = account.Id,
+                Kind = ImportJobKind.MailboxHistory,
+                RangeFrom = rangeFrom,
+                RangeTo = now,
+                Status = ImportJobStatus.Queued
+            }, cancellationToken);
+
+            queuedCount++;
+        }
+
+        if (queuedCount > 0)
+            await _uow.SaveChangesAsync(cancellationToken);
+
+        return FacadeResult<int>.Success(queuedCount);
+    }
+
     public async Task<FacadeResult<ImportJob>> StartMailboxImportAsync(ImportJob importJob, CancellationToken cancellationToken = default)
     {
         var v = new ValidationCollector()
