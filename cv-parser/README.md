@@ -100,3 +100,15 @@ Response: JSON object with these top-level properties:
 - `skills`
 
 Missing CV information is returned as null or an empty list rather than guessed.
+
+## JobPilot application integration
+
+The ASP.NET Core Web UI calls this service through the typed `CvParserClient`.
+
+- Default parser base URL: `http://127.0.0.1:8001/`
+- Override it in Web UI configuration with `Services:CvParser:BaseUrl` (environment variable: `Services__CvParser__BaseUrl`).
+- Start this service, then sign in to JobPilot and open `/CvAutofill/Upload`, or use the **Import CV with AI** button in Profile Vault.
+- Review the extracted information and choose **Confirm and import to Profile Vault** to save it.
+- The authenticated API also exposes `GET /api/v1/profile-vault/autofill`. It returns canonical field values from the saved profile, the Identity account email, and the user's Answer Bank for a JobPilot form-filling worker.
+
+The repository currently contains the Form Engine data model and run-tracking API, but not the browser worker that interacts with external ATS pages. The autofill endpoint is the worker's authenticated profile-data contract; the next implementation step is to connect it to the browser runner and map live form labels/selectors to these values. A form must be reviewed by the user before submission.
