@@ -328,6 +328,40 @@ public sealed class EmailRepository : IEmailRepository
     public async Task AddImportJobAsync(ImportJob importJob, CancellationToken cancellationToken = default)
         => await _context.ImportJobs.AddAsync(importJob, cancellationToken);
 
+    public async Task<ImportJob?> TryClaimNextImportJobAsync(CancellationToken cancellationToken = default)
+    {
+        // Read a candidate, then atomically transition it from Queued to Running.
+        // The conditional update prevents two Web Service instances from processing the same job.
+        var candidateId = await _context.ImportJobs
+            .IgnoreQueryFilters()
+            .Where(j => j.Status == ImportJobStatus.Queued)
+            .OrderBy(j => j.CreatedAt)
+            .Select(j => j.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (candidateId == Guid.Empty)
+            return null;
+
+        var claimed = await _context.ImportJobs
+            .IgnoreQueryFilters()
+            .Where(j => j.Id == candidateId && j.Status == ImportJobStatus.Queued)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(j => j.Status, ImportJobStatus.Running)
+                    .SetProperty(j => j.Progress, 1)
+                    .SetProperty(j => j.Error, (string?)null)
+                    .SetProperty(j => j.FinishedAt, (DateTimeOffset?)null),
+                cancellationToken);
+
+        if (claimed != 1)
+            return null;
+
+        return await _context.ImportJobs
+            .IgnoreQueryFilters()
+            .Include(j => j.ConnectedAccount)
+            .FirstOrDefaultAsync(j => j.Id == candidateId, cancellationToken);
+    }
+
     public async Task UpdateImportJobProgressAsync(
         Guid importJobId,
         ImportJobStatus status,
