@@ -150,10 +150,10 @@ public sealed class CvAutofillController : AuthorizedControllerBase
             WorkAuthorization = currentProfile?.WorkAuthorization,
             Links = new ProfileLinks
             {
-                Github = NormalizeHttpUrl(Clean(form.PersonalInformation.Github) ?? currentProfile?.Links?.Github),
-                Linkedin = NormalizeHttpUrl(Clean(form.PersonalInformation.Linkedin) ?? currentProfile?.Links?.Linkedin),
-                Portfolio = NormalizeHttpUrl(Clean(form.PersonalInformation.Portfolio) ?? currentProfile?.Links?.Portfolio),
-                Website = NormalizeHttpUrl(Clean(form.PersonalInformation.Website) ?? currentProfile?.Links?.Website)
+                Github = NormalizeHttpUrl(form.PersonalInformation.Github) ?? currentProfile?.Links?.Github,
+                Linkedin = NormalizeHttpUrl(form.PersonalInformation.Linkedin) ?? currentProfile?.Links?.Linkedin,
+                Portfolio = NormalizeHttpUrl(form.PersonalInformation.Portfolio) ?? currentProfile?.Links?.Portfolio,
+                Website = NormalizeHttpUrl(form.PersonalInformation.Website) ?? currentProfile?.Links?.Website
             }
         };
 
