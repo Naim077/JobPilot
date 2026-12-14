@@ -71,10 +71,8 @@ public sealed class EmailRepository : IEmailRepository
         existing.EmailAddress = account.EmailAddress;
         existing.Scopes = account.Scopes;
         existing.AccessTokenEnc = account.AccessTokenEnc;
-        if (account.RefreshTokenEnc is { Length: > 0 })
-        {
-            existing.RefreshTokenEnc = account.RefreshTokenEnc;
-        }
+        // A reconnect with no refresh token must clear an older token encrypted by a previous key ring.
+        existing.RefreshTokenEnc = account.RefreshTokenEnc;
         existing.TokenExpiresAt = account.TokenExpiresAt;
         existing.Status = ConnectedAccountStatus.Active;
         existing.LastError = null;
