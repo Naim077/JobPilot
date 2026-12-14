@@ -68,6 +68,8 @@ public sealed class EmailRepository : IEmailRepository
             return;
         }
 
+        // Return the persisted account ID to callers so follow-up import jobs reference the existing row.
+        account.Id = existing.Id;
         existing.EmailAddress = account.EmailAddress;
         existing.Scopes = account.Scopes;
         existing.AccessTokenEnc = account.AccessTokenEnc;
