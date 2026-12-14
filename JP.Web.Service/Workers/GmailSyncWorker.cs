@@ -158,7 +158,7 @@ public sealed class GmailSyncWorker : BackgroundService
                             cancellationToken: cancellationToken);
                     }
 
-                    // A token may expire between list and get calls. Refresh once and retry through ProcessMessageAsync.
+                    // ProcessMessageAsync may refresh an expired token; use the latest encrypted token for the next message. 
                     accessToken = GetCachedAccessToken(account);
                 }
 
@@ -169,8 +169,22 @@ public sealed class GmailSyncWorker : BackgroundService
                 if (string.IsNullOrWhiteSpace(nextPageToken))
                     break;
 
-                page = await gmailApi.ListMessagesAsync(
-                    accessToken, query, nextPageToken, PageSize, cancellationToken);
+                try
+                {
+                    page = await gmailApi.ListMessagesAsync(
+                        accessToken, query, nextPageToken, PageSize, cancellationToken);
+                }
+                catch (GmailApiException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+                {
+                    accessToken = await RefreshAccessTokenAsync(account, emailFacade, tokenClient, cancellationToken);
+                    page = await gmailApi.ListMessagesAsync(
+                        accessToken, query, nextPageToken, PageSize, cancellationToken);
+                }
+                catch (GmailApiException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
+                {
+                    throw new GmailReauthorizationRequiredException(
+                        "Gmail denied access to the next message page. Reconnect using the Gmail readonly permission.");
+                }
             } while (!string.IsNullOrWhiteSpace(nextPageToken));
 
             await emailFacade.UpdateMailboxImportJobProgressAsync(
