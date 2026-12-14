@@ -13,7 +13,10 @@ from app.extractors import extract_resume_text
 from app.gemini_client import extract_cv_with_gemini
 from app.schemas import CvExtraction
 
-load_dotenv()
+# Resolve .env relative to the cv-parser project, not the caller's working directory.
+# Existing process environment variables retain precedence over .env values.
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+load_dotenv(dotenv_path=ENV_FILE, override=False)
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("jobpilot.cv_parser")
