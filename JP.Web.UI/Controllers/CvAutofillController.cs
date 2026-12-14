@@ -150,10 +150,10 @@ public sealed class CvAutofillController : AuthorizedControllerBase
             WorkAuthorization = currentProfile?.WorkAuthorization,
             Links = new ProfileLinks
             {
-                Github = Clean(form.PersonalInformation.Github) ?? currentProfile?.Links?.Github,
-                Linkedin = Clean(form.PersonalInformation.Linkedin) ?? currentProfile?.Links?.Linkedin,
-                Portfolio = Clean(form.PersonalInformation.Portfolio) ?? currentProfile?.Links?.Portfolio,
-                Website = Clean(form.PersonalInformation.Website) ?? currentProfile?.Links?.Website
+                Github = NormalizeHttpUrl(Clean(form.PersonalInformation.Github) ?? currentProfile?.Links?.Github),
+                Linkedin = NormalizeHttpUrl(Clean(form.PersonalInformation.Linkedin) ?? currentProfile?.Links?.Linkedin),
+                Portfolio = NormalizeHttpUrl(Clean(form.PersonalInformation.Portfolio) ?? currentProfile?.Links?.Portfolio),
+                Website = NormalizeHttpUrl(Clean(form.PersonalInformation.Website) ?? currentProfile?.Links?.Website)
             }
         };
 
@@ -250,7 +250,7 @@ public sealed class CvAutofillController : AuthorizedControllerBase
             {
                 UserId = CurrentUserId,
                 Name = name,
-                Url = Clean(item.Url),
+                Url = NormalizeHttpUrl(item.Url),
                 Description = Clean(item.Description),
                 Technologies = SplitCsv(item.TechnologiesCsv)
             }, cancellationToken);
@@ -354,21 +354,49 @@ public sealed class CvAutofillController : AuthorizedControllerBase
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+    private static string? NormalizeHttpUrl(string? value)
+    {
+        var candidate = Clean(value);
+        if (candidate is null)
+            return null;
+
+        if (!candidate.Contains("://", StringComparison.Ordinal))
+            candidate = "https://" + candidate.TrimStart('/');
+
+        return Uri.TryCreate(candidate, UriKind.Absolute, out var uri) &&
+               (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
+            ? uri.ToString()
+            : null;
+    }
+
     private static DateOnly? ParseCvDate(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
 
         var input = value.Trim();
-        if (DateOnly.TryParseExact(input, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month))
-            return month;
+        var parts = input.Split('-', StringSplitOptions.TrimEntries);
 
-        if (DateOnly.TryParseExact(input, "yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var year))
-            return year;
+        if (parts.Length == 2 &&
+            int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var yearPart) &&
+            int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var monthPart) &&
+            yearPart is >= 1900 and <= 2200 &&
+            monthPart is >= 1 and <= 12)
+        {
+            // The profile schema stores DateOnly. For month-only CV dates, day 1 is a storage convention.
+            return new DateOnly(yearPart, monthPart, 1);
+        }
 
-        if (DateOnly.TryParse(input, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-            return date;
+        if (parts.Length == 1 &&
+            int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var yearOnly) &&
+            yearOnly is >= 1900 and <= 2200)
+        {
+            // Year-only CV dates are stored as January 1; the user saw the original year on the review screen.
+            return new DateOnly(yearOnly, 1, 1);
+        }
 
-        return null;
+        return DateOnly.TryParse(input, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : null;
     }
 }
