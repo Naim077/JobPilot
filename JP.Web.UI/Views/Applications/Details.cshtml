@@ -1,0 +1,90 @@
+@model ApplicationDetailsViewModel
+@{ ViewData["Title"] = Model.Application.RoleTitle; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold mb-0">@Model.Application.RoleTitle</h2>
+        <div class="text-muted">@(Model.Application.Company?.Name ?? "Company") · <span class="badge @UiFormatters.StatusBadgeClass(Model.Application.Status)">@UiFormatters.HumanizeEnum(Model.Application.Status)</span></div>
+    </div>
+    <form asp-action="Delete" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@Model.Application.Id" />
+        <button class="btn btn-sm btn-outline-danger">Archive Application</button>
+    </form>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Transition Status</div>
+            <div class="card-body">
+                <form asp-action="TransitionStatus" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Application.Id" />
+                    <div class="col-md-5"><select name="newStatus" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<ApplicationStatus>()"></select></div>
+                    <div class="col-md-5"><input name="note" class="form-control form-control-sm" placeholder="Optional timeline note" /></div>
+                    <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Update</button></div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Drafts (@(Model.Application.Drafts?.Count ?? 0))</div>
+            <div class="card-body">
+                @foreach (var d in Model.Application.Drafts ?? [])
+                {
+                    <div class="border rounded p-2 mb-2">
+                        <div class="d-flex justify-content-between">
+                            <strong>@(d.Subject ?? "(No Subject)")</strong>
+                            <span class="badge @UiFormatters.DraftStatusBadgeClass(d.Status)">@d.Status</span>
+                        </div>
+                        <div class="small text-muted">To: @string.Join(", ", d.ToAddresses)</div>
+                        <p class="small mt-1 mb-0">@d.Body</p>
+                    </div>
+                }
+                <form asp-action="CreateDraft" method="post" class="d-grid gap-2 mt-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ApplicationId" value="@Model.Application.Id" />
+                    <input name="ToAddressesCsv" class="form-control form-control-sm" placeholder="Recipient email(s)" required />
+                    <input name="Subject" class="form-control form-control-sm" placeholder="Email subject" />
+                    <textarea name="Body" rows="3" class="form-control form-control-sm" placeholder="Draft body..." required></textarea>
+                    <button class="btn btn-sm btn-outline-primary">Save Draft to Approval Queue</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Timeline Events</div>
+            <div class="card-body">
+                @foreach (var ev in (Model.Application.Events ?? []).OrderByDescending(e => e.OccurredAt))
+                {
+                    <div class="border-bottom pb-2 mb-2 small">
+                        <div class="d-flex justify-content-between"><strong>@ev.Type</strong><span class="text-muted">@ev.OccurredAt.ToString("MM-dd HH:mm")</span></div>
+                        <div class="text-muted">Actor: @ev.Actor @(ev.ToStatus.HasValue ? $"→ {ev.ToStatus}" : "")</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Company HR Contacts</div>
+            <div class="card-body">
+                @foreach (var c in Model.CompanyContacts)
+                {
+                    <div class="small border-bottom pb-1 mb-1"><strong>@c.Name</strong> · @c.Email · @c.JobTitle</div>
+                }
+                <form asp-action="SaveContact" method="post" class="d-grid gap-2 mt-2">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="CompanyId" value="@Model.Application.CompanyId" />
+                    <input type="hidden" name="ReturnApplicationId" value="@Model.Application.Id" />
+                    <input name="Name" class="form-control form-control-sm" placeholder="Contact name" required />
+                    <input name="Email" class="form-control form-control-sm" placeholder="Email" />
+                    <input name="JobTitle" class="form-control form-control-sm" placeholder="Title (e.g. Recruiter)" />
+                    <button class="btn btn-sm btn-outline-primary">Save Contact</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

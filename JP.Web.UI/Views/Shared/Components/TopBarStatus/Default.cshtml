@@ -1,0 +1,34 @@
+@model TopBarStatusViewModel
+<header class="bg-white border-bottom px-4 py-2 d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-3">
+        <form asp-controller="Dashboard" asp-action="ToggleKillSwitch" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="pause" value="@(!Model.IsAutomationPaused)" />
+            <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+            <button type="submit" class="btn btn-sm @(Model.IsAutomationPaused ? "btn-danger" : "btn-outline-success")">
+                <i class="bi @(Model.IsAutomationPaused ? "bi-pause-circle-fill" : "bi-play-circle-fill") me-1"></i>
+                @(Model.IsAutomationPaused ? "Automation PAUSED (Resume)" : "Automation Active (Pause)")
+            </button>
+        </form>
+        @if (Model.PendingApprovals > 0)
+        {
+            <a asp-controller="Applications" asp-action="ApprovalQueue" class="badge text-bg-warning text-decoration-none p-2">
+                <i class="bi bi-hourglass-split me-1"></i>@Model.PendingApprovals Approval(s) Pending
+            </a>
+        }
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <a asp-controller="Notifications" asp-action="Index" class="btn btn-sm btn-outline-secondary position-relative">
+            <i class="bi bi-bell"></i>
+            @if (Model.UnreadNotifications > 0)
+            {
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">@Model.UnreadNotifications</span>
+            }
+        </a>
+        <span class="small text-muted">@Model.DisplayName</span>
+        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-outline-dark">Sign out</button>
+        </form>
+    </div>
+</header>

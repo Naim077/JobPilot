@@ -1,0 +1,62 @@
+@model AutomationRulesIndexViewModel
+@{ ViewData["Title"] = "Automation Rules"; }
+
+<h2 class="fw-bold mb-3">Automation Rules</h2>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Configured Rules (@Model.Rules.Count)</div>
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead class="table-light"><tr><th>Name</th><th>Mode</th><th>Min Score</th><th>Daily Cap</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in Model.Rules)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@r.Name<div class="small text-muted">@string.Join(", ", r.AllowedMethods)</div></td>
+                            <td><span class="badge @(r.Mode == AutomationMode.Auto ? "text-bg-primary" : "text-bg-secondary")">@r.Mode</span></td>
+                            <td>@(r.MinMatchScore?.ToString() ?? "Any")</td>
+                            <td>@(r.DailyCap?.ToString() ?? "Default")</td>
+                            <td>@(r.IsActive ? "Active" : "Disabled")</td>
+                            <td class="d-flex gap-1">
+                                <form asp-action="ToggleActive" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@r.Id" />
+                                    <input type="hidden" name="isActive" value="@(!r.IsActive)" />
+                                    <button class="btn btn-sm btn-outline-secondary">@(r.IsActive ? "Disable" : "Enable")</button>
+                                </form>
+                                <form asp-action="Delete" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@r.Id" />
+                                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">New Automation Rule</div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" class="d-grid gap-2">
+                    @Html.AntiForgeryToken()
+                    <input name="Name" class="form-control form-control-sm" placeholder="Rule Name" required />
+                    <select name="Mode" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<AutomationMode>()"></select>
+                    <input name="MinMatchScore" type="number" min="0" max="100" class="form-control form-control-sm" placeholder="Min Match Score (0-100)" />
+                    <input name="AllowedMethodsCsv" value="email, web_form" class="form-control form-control-sm" placeholder="email, web_form" />
+                    <input name="DailyCap" type="number" min="1" max="200" class="form-control form-control-sm" placeholder="Daily Cap" />
+                    <select name="DefaultCvDocumentId" class="form-select form-select-sm">
+                        <option value="">-- Default CV (optional) --</option>
+                        @foreach (var cv in Model.CvDocuments) { <option value="@cv.Id">@cv.Label</option> }
+                    </select>
+                    <button class="btn btn-primary btn-sm">Create Rule</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

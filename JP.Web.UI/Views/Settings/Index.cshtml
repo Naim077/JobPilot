@@ -1,0 +1,65 @@
+@model SettingsIndexViewModel
+@{ ViewData["Title"] = "Settings & Audit"; }
+<h2 class="fw-bold mb-3">Safety Settings, Export &amp; Audit Log</h2>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Automation &amp; Privacy Guardrails</div>
+            <div class="card-body">
+                <form asp-action="SaveSettings" method="post" class="d-grid gap-2">
+                    @Html.AntiForgeryToken()
+                    <div class="form-check">
+                        <input type="checkbox" name="AutomationPaused" value="true" @(Model.SettingsForm.AutomationPaused ? "checked" : "") class="form-check-input" id="chkPause" />
+                        <label for="chkPause" class="form-check-label">Pause all automation (Kill Switch)</label>
+                    </div>
+                    <label class="small">Default Mode</label>
+                    <select name="DefaultMode" class="form-select form-select-sm" asp-for="SettingsForm.DefaultMode" asp-items="Html.GetEnumSelectList<AutomationMode>()"></select>
+                    <label class="small">Daily Email Cap (1–500)</label>
+                    <input name="DailyEmailCap" type="number" value="@Model.SettingsForm.DailyEmailCap" class="form-control form-control-sm" />
+                    <label class="small">Min Send Gap (seconds)</label>
+                    <input name="MinSendGapSeconds" type="number" value="@Model.SettingsForm.MinSendGapSeconds" class="form-control form-control-sm" />
+                    <label class="small">Digest Frequency</label>
+                    <select name="DigestFrequency" class="form-select form-select-sm" asp-for="SettingsForm.DigestFrequency" asp-items="Html.GetEnumSelectList<DigestFrequency>()"></select>
+                    <label class="small">Snippet Retention (days)</label>
+                    <input name="SnippetRetentionDays" type="number" value="@Model.SettingsForm.SnippetRetentionDays" class="form-control form-control-sm" />
+                    <div class="form-check">
+                        <input type="checkbox" name="StoreFullBodies" value="true" @(Model.SettingsForm.StoreFullBodies ? "checked" : "") class="form-check-input" id="chkBody" />
+                        <label for="chkBody" class="form-check-label small">Store full email bodies in vault</label>
+                    </div>
+                    <button class="btn btn-primary btn-sm mt-2">Save Settings</button>
+                </form>
+            </div>
+        </div>
+        <div class="card shadow-sm border-danger">
+            <div class="card-header bg-white fw-semibold text-danger">Data Portability &amp; Danger Zone</div>
+            <div class="card-body d-flex justify-content-between">
+                <a asp-action="ExportData" class="btn btn-sm btn-outline-primary">Export All Data (JSON)</a>
+                <form asp-action="SoftDeleteAccount" method="post" onsubmit="return confirm('Deactivate account and pause all automation?');">
+                    @Html.AntiForgeryToken()
+                    <button class="btn btn-sm btn-danger">Deactivate Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Security &amp; Action Audit Log (@Model.AuditLogs.TotalCount)</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Entity</th></tr></thead>
+                    <tbody>
+                    @foreach (var log in Model.AuditLogs.Items)
+                    {
+                        <tr>
+                            <td class="small text-muted">@log.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@log.Actor</td>
+                            <td><code>@log.Action</code></td>
+                            <td class="small">@log.EntityType / @log.EntityId</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

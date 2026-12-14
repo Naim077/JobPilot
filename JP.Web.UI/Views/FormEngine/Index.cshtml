@@ -1,0 +1,48 @@
+@model FormEngineIndexViewModel
+@{ ViewData["Title"] = "Form Engine"; }
+<h2 class="fw-bold mb-3">Automated Form Engine</h2>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Queue Form Run</div>
+            <div class="card-body">
+                <form asp-action="QueueRun" method="post" class="d-grid gap-2">
+                    @Html.AntiForgeryToken()
+                    <select name="applicationId" class="form-select form-select-sm" required>
+                        @foreach (var app in Model.RecentApplications) { <option value="@app.Id">@app.RoleTitle (@(app.Company?.Name ?? ""))</option> }
+                    </select>
+                    <input name="url" class="form-control form-control-sm" placeholder="https://boards.greenhouse.io/..." required />
+                    <button class="btn btn-primary btn-sm">Queue Form Run</button>
+                </form>
+            </div>
+        </div>
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Register Form Template</div>
+            <div class="card-body">
+                <form asp-action="SaveTemplate" method="post" class="d-grid gap-2">
+                    @Html.AntiForgeryToken()
+                    <input name="domain" class="form-control form-control-sm" placeholder="boards.greenhouse.io" required />
+                    <select name="platform" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<FormPlatform>()"></select>
+                    <button class="btn btn-outline-primary btn-sm">Save Template</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Run Inspector</div>
+            <div class="card-body">
+                @if (Model.SelectedRun is null)
+                {
+                    <p class="text-muted mb-0">Queue a run or pass <code>?runId=</code> to inspect step-by-step progress.</p>
+                }
+                else
+                {
+                    <div class="mb-2"><strong>URL:</strong> @Model.SelectedRun.Url</div>
+                    <div class="mb-2"><strong>Status:</strong> <span class="badge @UiFormatters.FormRunStatusBadgeClass(Model.SelectedRun.Status)">@Model.SelectedRun.Status</span></div>
+                    <div class="small text-muted">Steps recorded: @(Model.SelectedRun.Steps?.Count ?? 0)</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,24 @@
+@model AnalyticsViewModel
+@{ ViewData["Title"] = "Analytics"; }
+<h2 class="fw-bold mb-3">Response Rate Analytics</h2>
+<div class="row g-4">
+    @foreach (var (title, rows) in new[] { ("By CV Variant", Model.ByCv), ("By Method", Model.ByMethod), ("By Source", Model.BySource) })
+    {
+        <div class="col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-white fw-semibold">@title</div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light"><tr><th>Group</th><th>Sent</th><th>Reply %</th><th>Offers</th></tr></thead>
+                        <tbody>
+                        @foreach (var r in rows)
+                        {
+                            <tr><td>@r.GroupLabel</td><td>@r.TotalSent</td><td>@r.ResponseRatePercent.ToString("0.0")%</td><td>@r.OfferCount</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

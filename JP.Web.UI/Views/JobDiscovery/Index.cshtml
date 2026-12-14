@@ -1,0 +1,118 @@
+@model DiscoveryIndexViewModel
+@{ ViewData["Title"] = "Job Inbox"; }
+
+<h2 class="fw-bold mb-3">Job Discovery &amp; Inbox</h2>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4"><label class="form-label small">Search</label><input name="searchText" value="@Model.SearchText" class="form-control form-control-sm" placeholder="Title, location, keywords..." /></div>
+            <div class="col-md-2"><label class="form-label small">State</label><select name="state" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<JobPostingState>()"><option value="">All</option></select></div>
+            <div class="col-md-2"><label class="form-label small">Min Score</label><input name="minMatchScore" type="number" min="0" max="100" value="@Model.MinMatchScore" class="form-control form-control-sm" /></div>
+            <div class="col-md-2"><button class="btn btn-primary btn-sm w-100">Filter</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Postings (@Model.Postings.TotalCount)</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light"><tr><th>Role &amp; Company</th><th>Score</th><th>State</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    @foreach (var p in Model.Postings.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@p.Title</div>
+                                <div class="small text-muted">@(p.Company?.Name ?? "Company") · @(p.Location ?? "Unspecified") @(p.IsRemote ? "· Remote" : "")</div>
+                            </td>
+                            <td class="fw-bold @UiFormatters.MatchScoreColorClass(p.MatchScore)">@(p.MatchScore?.ToString() ?? "—")</td>
+                            <td><span class="badge @UiFormatters.PostingStateBadgeClass(p.State)">@p.State</span></td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <form asp-controller="Applications" asp-action="CreateFromPosting" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="postingId" value="@p.Id" />
+                                        <button class="btn btn-sm btn-primary">Apply</button>
+                                    </form>
+                                    <form asp-action="ChangeState" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@p.Id" />
+                                        <input type="hidden" name="newState" value="@JobPostingState.Saved" />
+                                        <button class="btn btn-sm btn-outline-info">Save</button>
+                                    </form>
+                                    <form asp-action="ChangeState" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@p.Id" />
+                                        <input type="hidden" name="newState" value="@JobPostingState.Dismissed" />
+                                        <button class="btn btn-sm btn-outline-secondary">Dismiss</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Manual Posting Intake</div>
+            <div class="card-body">
+                <form asp-action="IntakePosting" method="post" class="d-grid gap-2">
+                    @Html.AntiForgeryToken()
+                    <input name="CompanyName" class="form-control form-control-sm" placeholder="Company name" required />
+                    <input name="Title" class="form-control form-control-sm" placeholder="Role title" required />
+                    <input name="Location" class="form-control form-control-sm" placeholder="Location" />
+                    <input name="Url" class="form-control form-control-sm" placeholder="Posting URL" />
+                    <input name="ApplicationEmail" class="form-control form-control-sm" placeholder="Application email (optional)" />
+                    <textarea name="Description" rows="3" class="form-control form-control-sm" placeholder="Job description" required></textarea>
+                    <div class="form-check"><input type="checkbox" name="IsRemote" value="true" class="form-check-input" id="remChk" /><label for="remChk" class="small">Remote</label></div>
+                    <button class="btn btn-primary btn-sm">Add to Inbox</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Search Profiles (@Model.SearchProfiles.Count)</div>
+            <div class="card-body">
+                @foreach (var sp in Model.SearchProfiles)
+                {
+                    <div class="d-flex justify-content-between border-bottom pb-1 mb-2">
+                        <div><strong>@sp.Name</strong><div class="small text-muted">@string.Join(", ", sp.Keywords)</div></div>
+                        <form asp-action="DeleteSearchProfile" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@sp.Id" /><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+                    </div>
+                }
+                <form asp-action="CreateSearchProfile" method="post" class="d-grid gap-2 mt-2">
+                    @Html.AntiForgeryToken()
+                    <input name="Name" class="form-control form-control-sm" placeholder="Profile name" required />
+                    <input name="KeywordsCsv" class="form-control form-control-sm" placeholder="Keywords (csv)" />
+                    <input name="LocationsCsv" class="form-control form-control-sm" placeholder="Locations (csv)" />
+                    <button class="btn btn-outline-primary btn-sm">Save Search Profile</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Job Sources (@Model.Sources.Count)</div>
+            <div class="card-body">
+                @foreach (var src in Model.Sources)
+                {
+                    <div class="small border-bottom pb-1 mb-1"><strong>@src.Name</strong> (@src.Kind)</div>
+                }
+                <form asp-action="CreateSource" method="post" class="d-grid gap-2 mt-2">
+                    @Html.AntiForgeryToken()
+                    <input name="Name" class="form-control form-control-sm" placeholder="Source name" required />
+                    <select name="Kind" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<JobSourceKind>()"></select>
+                    <input name="TargetUrl" class="form-control form-control-sm" placeholder="Feed / API / Career URL" required />
+                    <button class="btn btn-outline-primary btn-sm">Add Source</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

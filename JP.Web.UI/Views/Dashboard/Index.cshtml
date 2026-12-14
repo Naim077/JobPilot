@@ -1,0 +1,133 @@
+@model DashboardIndexViewModel
+@{ ViewData["Title"] = "Dashboard"; }
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Dashboard</h2>
+        <p class="text-muted mb-0">Live pipeline health, approvals, interviews, and daily safety quotas.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="JobDiscovery" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Posting</a>
+        <a asp-controller="Applications" asp-action="Index" class="btn btn-primary btn-sm"><i class="bi bi-kanban me-1"></i>Open Tracker</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Total Applications</div>
+            <div class="fs-2 fw-bold">@Model.Summary.TotalApplications</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Pending Approvals</div>
+            <div class="fs-2 fw-bold text-warning">@Model.Summary.PendingApprovals</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Needs User Action</div>
+            <div class="fs-2 fw-bold text-danger">@Model.Summary.ItemsNeedingUserAction</div>
+        </div></div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Upcoming Interviews</div>
+            <div class="fs-2 fw-bold text-primary">@Model.Summary.UpcomingInterviewsCount</div>
+            <div class="small text-muted">Replies this week: @Model.Summary.RepliesThisWeek</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Approval Queue</span>
+                <a asp-controller="Applications" asp-action="ApprovalQueue" class="small">View all</a>
+            </div>
+            <div class="card-body">
+                @if (!Model.ApprovalQueue.Any())
+                {
+                    <p class="text-muted mb-0">No drafts awaiting approval.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var d in Model.ApprovalQueue.Take(5))
+                        {
+                            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold">@(d.Subject ?? "(No Subject)")</div>
+                                    <div class="small text-muted">To: @string.Join(", ", d.ToAddresses)</div>
+                                </div>
+                                <a asp-controller="Applications" asp-action="ApprovalQueue" class="btn btn-sm btn-outline-primary">Review</a>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Today's Safety Usage</div>
+            <div class="card-body d-flex gap-4">
+                <div><span class="text-muted small d-block">Emails Sent</span><strong>@(Model.TodayUsage?.EmailsSent ?? 0)</strong></div>
+                <div><span class="text-muted small d-block">Forms Submitted</span><strong>@(Model.TodayUsage?.FormsSubmitted ?? 0)</strong></div>
+                <div><span class="text-muted small d-block">LLM Tokens</span><strong>@(Model.TodayUsage?.LlmTokens ?? 0)</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Upcoming Interviews</span>
+                <a asp-controller="Interviews" asp-action="Index" class="small">Manage</a>
+            </div>
+            <div class="card-body">
+                @if (!Model.UpcomingInterviews.Any())
+                {
+                    <p class="text-muted mb-0">No upcoming interviews scheduled.</p>
+                }
+                else
+                {
+                    @foreach (var iv in Model.UpcomingInterviews.Take(5))
+                    {
+                        <div class="border-bottom pb-2 mb-2">
+                            <div class="d-flex justify-content-between">
+                                <strong>@UiFormatters.HumanizeEnum(iv.Kind)</strong>
+                                <span class="badge @UiFormatters.InterviewStatusBadgeClass(iv.Status)">@iv.Status</span>
+                            </div>
+                            <div class="small text-muted">@iv.ScheduledAt.ToString("yyyy-MM-dd HH:mm") (@iv.Timezone)</div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Recent Notifications</span>
+                <a asp-controller="Notifications" asp-action="Index" class="small">Inbox</a>
+            </div>
+            <div class="card-body">
+                @if (!Model.RecentNotifications.Any())
+                {
+                    <p class="text-muted mb-0">No notifications yet.</p>
+                }
+                else
+                {
+                    @foreach (var n in Model.RecentNotifications)
+                    {
+                        <div class="border-bottom pb-2 mb-2">
+                            <div class="fw-semibold small">@n.Title</div>
+                            <div class="small text-muted">@n.Body</div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

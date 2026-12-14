@@ -1,0 +1,54 @@
+@model ApplicationTrackerViewModel
+@{ ViewData["Title"] = "Applications"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0">Application Tracker</h2>
+    <div class="btn-group btn-group-sm">
+        <a asp-action="Index" asp-route-viewMode="table" class="btn @(Model.ViewMode == "table" ? "btn-primary" : "btn-outline-primary")">Table</a>
+        <a asp-action="Index" asp-route-viewMode="kanban" class="btn @(Model.ViewMode == "kanban" ? "btn-primary" : "btn-outline-primary")">Kanban</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-9">
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light"><tr><th>Role</th><th>Company</th><th>Method</th><th>Status</th><th>Last Activity</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var app in Model.Applications.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@app.RoleTitle</td>
+                            <td>@(app.Company?.Name ?? "—")</td>
+                            <td>@UiFormatters.HumanizeEnum(app.Method)</td>
+                            <td><span class="badge @UiFormatters.StatusBadgeClass(app.Status)">@UiFormatters.HumanizeEnum(app.Status)</span></td>
+                            <td class="small text-muted">@app.LastActivityAt.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td><a asp-action="Details" asp-route-id="@app.Id" class="btn btn-sm btn-outline-primary">Open</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">New Application</div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" class="d-grid gap-2">
+                    @Html.AntiForgeryToken()
+                    <input name="CompanyName" class="form-control form-control-sm" placeholder="Company" required />
+                    <input name="RoleTitle" class="form-control form-control-sm" placeholder="Role Title" required />
+                    <select name="Method" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<ApplicationSubmissionMethod>()"></select>
+                    <select name="CvDocumentId" class="form-select form-select-sm">
+                        <option value="">-- CV (optional) --</option>
+                        @foreach (var cv in Model.CvDocuments) { <option value="@cv.Id">@cv.Label</option> }
+                    </select>
+                    <textarea name="Notes" rows="2" class="form-control form-control-sm" placeholder="Notes"></textarea>
+                    <button class="btn btn-primary btn-sm">Create</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,47 @@
+@model IReadOnlyList<JP.Entities.Applications.ApplicationDraft>
+@{ ViewData["Title"] = "Approval Queue"; }
+
+<h2 class="fw-bold mb-3">Draft Approval Queue (@Model.Count)</h2>
+@if (!Model.Any())
+{
+    <div class="alert alert-light border">All caught up! No email drafts are waiting for approval.</div>
+}
+else
+{
+    @foreach (var d in Model)
+    {
+        var hasUnverified = d.Flags?.UnverifiedClaims is { Count: > 0 };
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="mb-0">@(d.Subject ?? "(No Subject)")</h5>
+                        <div class="small text-muted">To: @string.Join(", ", d.ToAddresses) · Kind: @d.Kind</div>
+                    </div>
+                    <span class="badge @UiFormatters.DraftStatusBadgeClass(d.Status)">@d.Status</span>
+                </div>
+                @if (hasUnverified)
+                {
+                    <div class="alert alert-warning py-2 small">
+                        <i class="bi bi-exclamation-triangle me-1"></i>Unverified claims flagged. Explicit acknowledgment required before approval.
+                    </div>
+                }
+                <pre class="bg-light p-3 rounded small mb-3" style="white-space: pre-wrap;">@d.Body</pre>
+                <div class="d-flex gap-2">
+                    <form asp-action="ApproveDraft" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="draftId" value="@d.Id" />
+                        <input type="hidden" name="acknowledgeUnverifiedClaims" value="@hasUnverified" />
+                        <button class="btn btn-success btn-sm"><i class="bi bi-check-lg me-1"></i>@(hasUnverified ? "Acknowledge & Approve" : "Approve")</button>
+                    </form>
+                    <form asp-action="RejectDraft" method="post" class="d-flex gap-1">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="draftId" value="@d.Id" />
+                        <input name="reason" class="form-control form-control-sm" placeholder="Rejection reason" />
+                        <button class="btn btn-outline-danger btn-sm">Reject</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+}

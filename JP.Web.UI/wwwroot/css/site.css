@@ -1,0 +1,14 @@
+.jp-sidebar {
+    width: 245px;
+    flex-shrink: 0;
+}
+.jp-sidebar .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+.badge-soft-primary { background-color: #dbeafe; color: #1d4ed8; }
+.badge-soft-secondary { background-color: #e5e7eb; color: #374151; }
+.badge-soft-success { background-color: #dcfce7; color: #15803d; }
+.badge-soft-warning { background-color: #fef3c7; color: #b45309; }
+.badge-soft-danger { background-color: #fee2e2; color: #b91c1c; }
+.badge-soft-info { background-color: #e0f2fe; color: #0369a1; }
+.badge-soft-purple { background-color: #f3e8ff; color: #7e22ce; }

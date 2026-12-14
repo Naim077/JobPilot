@@ -1,0 +1,53 @@
+@model EmailIntegrationIndexViewModel
+@{ ViewData["Title"] = "Mailbox Sync"; }
+<h2 class="fw-bold mb-3">Email Integration &amp; Review Queue</h2>
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Connected Mailboxes (@Model.ConnectedAccounts.Count)</div>
+            <div class="card-body">
+                @foreach (var acc in Model.ConnectedAccounts)
+                {
+                    <div class="border-bottom pb-2 mb-2 d-flex justify-content-between align-items-center">
+                        <div><strong>@acc.EmailAddress</strong><div class="small text-muted">@acc.Provider · @acc.Status</div></div>
+                        <div class="d-flex gap-1">
+                            <form asp-action="StartImport" method="post">@Html.AntiForgeryToken()<input type="hidden" name="accountId" value="@acc.Id" /><button class="btn btn-sm btn-outline-primary">Import 30d</button></form>
+                            <form asp-action="RevokeAccount" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@acc.Id" /><button class="btn btn-sm btn-outline-danger">Revoke</button></form>
+                        </div>
+                    </div>
+                }
+                <form asp-action="ConnectAccount" method="post" class="d-grid gap-2 mt-3">
+                    @Html.AntiForgeryToken()
+                    <select name="Provider" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<EmailProvider>()"></select>
+                    <input name="ProviderAccountId" class="form-control form-control-sm" placeholder="Provider Account ID" required />
+                    <input name="EmailAddress" class="form-control form-control-sm" placeholder="Email Address" required />
+                    <input name="AccessTokenPlain" class="form-control form-control-sm" placeholder="OAuth Access Token" required />
+                    <button class="btn btn-primary btn-sm">Link Mailbox</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Messages Needing Application Match (@Model.MessagesNeedingReview.Count)</div>
+            <div class="card-body">
+                @foreach (var m in Model.MessagesNeedingReview)
+                {
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="fw-semibold">@(m.Subject ?? "(No Subject)")</div>
+                        <div class="small text-muted">From: @m.FromAddress · @m.ReceivedAt.ToString("yyyy-MM-dd HH:mm") · @m.MatchStatus</div>
+                        <p class="small mb-2">@m.Snippet</p>
+                        <form asp-action="ConfirmMatch" method="post" class="d-flex gap-2">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="messageId" value="@m.Id" />
+                            <select name="applicationId" class="form-select form-select-sm">
+                                @foreach (var app in Model.RecentApplications) { <option value="@app.Id">@app.RoleTitle (@(app.Company?.Name ?? ""))</option> }
+                            </select>
+                            <button class="btn btn-sm btn-outline-success">Link</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

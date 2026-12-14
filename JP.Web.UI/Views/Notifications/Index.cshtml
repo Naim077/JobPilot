@@ -1,0 +1,47 @@
+@model NotificationsIndexViewModel
+@{ ViewData["Title"] = "Notifications"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold mb-0">Notifications</h2>
+    <form asp-action="MarkAllAsRead" method="post">@Html.AntiForgeryToken()<button class="btn btn-sm btn-outline-primary">Mark all read</button></form>
+</div>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                @foreach (var n in Model.Notifications.Items)
+                {
+                    <div class="border-bottom pb-2 mb-2 d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-semibold">@n.Title @if (!n.ReadAt.HasValue) { <span class="badge text-bg-primary">New</span> }</div>
+                            <div class="small text-muted">@n.Body</div>
+                        </div>
+                        @if (!n.ReadAt.HasValue)
+                        {
+                            <form asp-action="MarkAsRead" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@n.Id" /><button class="btn btn-sm btn-outline-secondary">Read</button></form>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">Delivery Channels</div>
+            <div class="card-body">
+                @foreach (var ch in Model.Channels)
+                {
+                    <div class="small border-bottom pb-1 mb-1 d-flex justify-content-between">
+                        <span>@ch.Channel (@(ch.IsEnabled ? "On" : "Off"))</span>
+                        <span class="text-muted">@(ch.VerifiedAt.HasValue ? "Verified" : "Unverified")</span>
+                    </div>
+                }
+                <form asp-action="SaveChannel" method="post" class="d-grid gap-2 mt-2">
+                    @Html.AntiForgeryToken()
+                    <select name="channel" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<NotificationChannelType>()"></select>
+                    <input name="endpointPlain" class="form-control form-control-sm" placeholder="Endpoint / Chat ID / Phone" />
+                    <button class="btn btn-sm btn-primary">Save Channel</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

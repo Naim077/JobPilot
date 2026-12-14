@@ -1,0 +1,51 @@
+@model InterviewsIndexViewModel
+@{ ViewData["Title"] = "Interviews & Reminders"; }
+<h2 class="fw-bold mb-3">Interviews &amp; Reminders</h2>
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">Upcoming Interviews (@Model.UpcomingInterviews.Count)</div>
+            <div class="card-body">
+                @foreach (var iv in Model.UpcomingInterviews)
+                {
+                    <div class="border-bottom pb-2 mb-2 d-flex justify-content-between align-items-center">
+                        <div><strong>@UiFormatters.HumanizeEnum(iv.Kind)</strong> · @iv.ScheduledAt.ToString("yyyy-MM-dd HH:mm") (@iv.Timezone)</div>
+                        <span class="badge @UiFormatters.InterviewStatusBadgeClass(iv.Status)">@iv.Status</span>
+                    </div>
+                }
+                <form asp-action="ScheduleInterview" method="post" class="d-grid gap-2 mt-3">
+                    @Html.AntiForgeryToken()
+                    <select name="ApplicationId" class="form-select form-select-sm" required>
+                        @foreach (var app in Model.RecentApplications) { <option value="@app.Id">@app.RoleTitle (@(app.Company?.Name ?? ""))</option> }
+                    </select>
+                    <select name="Kind" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<InterviewKind>()"></select>
+                    <input name="ScheduledAtLocal" type="datetime-local" class="form-control form-control-sm" required />
+                    <input name="Timezone" value="UTC" class="form-control form-control-sm" />
+                    <input name="JoinUrl" class="form-control form-control-sm" placeholder="Meeting URL (optional)" />
+                    <button class="btn btn-primary btn-sm">Schedule Interview</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">Pending Reminders (@Model.PendingReminders.Count)</div>
+            <div class="card-body">
+                @foreach (var r in Model.PendingReminders)
+                {
+                    <div class="border-bottom pb-2 mb-2 d-flex justify-content-between align-items-center">
+                        <div><strong>@(r.Payload?.Title ?? r.Kind.ToString())</strong><div class="small text-muted">Due: @r.DueAt.ToString("yyyy-MM-dd HH:mm")</div></div>
+                        <form asp-action="CancelReminder" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@r.Id" /><button class="btn btn-sm btn-outline-danger">Cancel</button></form>
+                    </div>
+                }
+                <form asp-action="ScheduleReminder" method="post" class="d-grid gap-2 mt-3">
+                    @Html.AntiForgeryToken()
+                    <select name="Kind" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<ReminderKind>()"></select>
+                    <input name="DueAtLocal" type="datetime-local" class="form-control form-control-sm" required />
+                    <input name="Title" class="form-control form-control-sm" placeholder="Reminder title" required />
+                    <button class="btn btn-outline-primary btn-sm">Add Reminder</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
