@@ -54,6 +54,17 @@ builder.Services.AddJobPilotFacades();
 // Local document storage helper for Profile Vault uploads
 builder.Services.AddScoped<LocalDocumentStorageService>();
 
+// Gemini CV parser is hosted separately in the cv-parser FastAPI service.
+var cvParserBaseUrl = builder.Configuration["Services:CvParser:BaseUrl"] ?? "http://127.0.0.1:8001/";
+if (!Uri.TryCreate(cvParserBaseUrl, UriKind.Absolute, out var cvParserUri))
+    throw new InvalidOperationException("Services:CvParser:BaseUrl must be an absolute URL.");
+
+builder.Services.AddHttpClient<CvParserClient>(client =>
+{
+    client.BaseAddress = new Uri(cvParserUri.AbsoluteUri.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromMinutes(2);
+});
+
 // MVC Controllers & Razor Views
 builder.Services.AddControllersWithViews();
 
