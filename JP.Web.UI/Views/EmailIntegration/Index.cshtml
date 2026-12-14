@@ -1,5 +1,12 @@
 @model EmailIntegrationIndexViewModel
-@{ ViewData["Title"] = "Mailbox Sync"; }
+@{
+    ViewData["Title"] = "Mailbox Sync";
+    var hasActiveImport = Model.ImportJobs.Any(job => job.Status == ImportJobStatus.Queued || job.Status == ImportJobStatus.Running);
+}
+@if (hasActiveImport)
+{
+    <meta http-equiv="refresh" content="10" />
+}
 <h2 class="fw-bold mb-2">Email Integration &amp; Review Queue</h2>
 <p class="text-muted small mb-3">JobPilot imports only likely job-application, recruiter, interview, assessment and offer messages. Sent mail, newsletters and unrelated messages are excluded.</p>
 <div class="row g-4">
@@ -10,24 +17,25 @@
                 @foreach (var acc in Model.ConnectedAccounts)
                 {
                     <div class="border-bottom pb-2 mb-2 d-flex justify-content-between align-items-center">
-                        <div><strong>@acc.EmailAddress</strong><div class="small text-muted">@acc.Provider · @acc.Status</div></div>
+                        <div>
+                            <strong>@acc.EmailAddress</strong>
+                            <div class="small text-muted">@acc.Provider · @acc.Status</div>
+                            <div class="small text-success"><i class="bi bi-arrow-repeat me-1"></i>Automatic job-email sync every 5 minutes</div>
+                        </div>
                         <div class="d-flex gap-1">
                             <form asp-action="StartImport" method="post">@Html.AntiForgeryToken()<input type="hidden" name="accountId" value="@acc.Id" /><button class="btn btn-sm btn-outline-primary">Import 30d</button></form>
                             <form asp-action="RevokeAccount" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@acc.Id" /><button class="btn btn-sm btn-outline-danger">Revoke</button></form>
                         </div>
                     </div>
                 }
-                <form asp-action="ConnectAccount" method="post" class="d-grid gap-2 mt-3">
-                    @Html.AntiForgeryToken()
-                    <select name="Provider" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<EmailProvider>()"></select>
-                    <input name="ProviderAccountId" class="form-control form-control-sm" placeholder="Provider Account ID" required />
-                    <input name="EmailAddress" class="form-control form-control-sm" placeholder="Email Address" required />
-                    <input name="AccessTokenPlain" type="password" autocomplete="off" class="form-control form-control-sm" placeholder="OAuth Access Token" required />
-                    <input name="RefreshTokenPlain" type="password" autocomplete="off" class="form-control form-control-sm" placeholder="OAuth Refresh Token (recommended)" />
-                    <input name="TokenLifetimeSeconds" type="number" min="60" max="86400" value="3600" class="form-control form-control-sm" placeholder="Access token lifetime in seconds" />
-                    <div class="form-text">Use Gmail API readonly permission. Never enter your Gmail password.</div>
-                    <button class="btn btn-primary btn-sm">Link Mailbox</button>
-                </form>
+                <div class="d-grid gap-2 mt-3">
+                    <a asp-action="ConnectGoogle" class="btn btn-primary">
+                        <i class="bi bi-google me-2"></i>Continue with Google
+                    </a>
+                    <div class="small text-muted">
+                        Secure Google authorization. JobPilot requests Gmail readonly permission and offline access so it can refresh credentials and sync job-related messages automatically.
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -56,7 +64,7 @@
                         }
                     </div>
                 }
-                <p class="small text-muted mb-0">Refresh this page to see background processing progress.</p>
+                <p class="small text-muted mb-0">This page refreshes automatically while an import is running. Gmail is checked automatically every 5 minutes after the initial scan.</p>
             </div>
         </div>
         <div class="card shadow-sm">
