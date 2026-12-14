@@ -257,6 +257,11 @@ public sealed class GmailSyncWorker : BackgroundService
             var refreshedToken = await RefreshAccessTokenAsync(account, emailFacade, tokenClient, cancellationToken);
             message = await gmailApi.GetMessageAsync(refreshedToken, reference.Id, cancellationToken);
         }
+        catch (GmailApiException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
+        {
+            throw new GmailReauthorizationRequiredException(
+                "Gmail denied message access. Reconnect using the Gmail readonly permission.");
+        }
 
         var receivedAt = GetReceivedAt(message);
         if (receivedAt < job.RangeFrom || receivedAt > job.RangeTo)
@@ -327,7 +332,7 @@ public sealed class GmailSyncWorker : BackgroundService
 
         try
         {
-            return _tokenProtector.Unprotect(Encoding.UTF8.GetString(account.AccessTokenEnc));
+            return Encoding.UTF8.GetString(_tokenProtector.Unprotect(account.AccessTokenEnc));
         }
         catch (CryptographicException)
         {
@@ -351,7 +356,7 @@ public sealed class GmailSyncWorker : BackgroundService
         string refreshToken;
         try
         {
-            refreshToken = _tokenProtector.Unprotect(Encoding.UTF8.GetString(account.RefreshTokenEnc));
+            refreshToken = Encoding.UTF8.GetString(_tokenProtector.Unprotect(account.RefreshTokenEnc));
         }
         catch (CryptographicException)
         {
@@ -415,7 +420,7 @@ public sealed class GmailSyncWorker : BackgroundService
     {
         try
         {
-            return _tokenProtector.Unprotect(Encoding.UTF8.GetString(account.AccessTokenEnc));
+            return Encoding.UTF8.GetString(_tokenProtector.Unprotect(account.AccessTokenEnc));
         }
         catch (CryptographicException)
         {
@@ -432,7 +437,7 @@ public sealed class GmailSyncWorker : BackgroundService
         if (DateTimeOffset.TryParse(dateHeader, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed))
             return parsed;
 
-        return DateTimeOffset.UtcNow;
+        return DateTimeOffset.MinValue;
     }
 
     private static string? GetHeader(IReadOnlyList<GmailMessageHeader> headers, string name)
@@ -462,6 +467,7 @@ public sealed class GmailSyncWorker : BackgroundService
             return [];
 
         return Regex.Matches(value, @"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", RegexOptions.IgnoreCase)
+            .Cast<Match>()
             .Select(m => m.Value)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
