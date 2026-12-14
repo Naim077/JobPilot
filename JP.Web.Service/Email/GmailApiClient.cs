@@ -40,8 +40,9 @@ public sealed class GmailApiClient
 
         using (json)
         {
-            var page = json.RootElement.Deserialize<GmailMessagePage>(JsonOptions);
-            return page ?? new GmailMessagePage();
+            var page = json.RootElement.Deserialize<GmailMessagePage>(JsonOptions) ?? new GmailMessagePage();
+            page.Messages ??= [];
+            return page;
         }
     }
 
