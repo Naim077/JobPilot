@@ -2,10 +2,14 @@
 @{
     ViewData["Title"] = "Mailbox Sync";
     var hasActiveImport = Model.ImportJobs.Any(job => job.Status == ImportJobStatus.Queued || job.Status == ImportJobStatus.Running);
+    var hasConnectedMailbox = Model.ConnectedAccounts.Count > 0;
 }
-@if (hasActiveImport)
+@if (hasConnectedMailbox)
 {
-    <meta http-equiv="refresh" content="10" />
+    <script>
+        // Refresh the queue/status view only; the server-side worker performs the actual Gmail sync.
+        window.setTimeout(() => window.location.reload(), @(hasActiveImport ? 10000 : 30000));
+    </script>
 }
 <h2 class="fw-bold mb-2">Email Integration &amp; Review Queue</h2>
 <p class="text-muted small mb-3">JobPilot imports only likely job-application, recruiter, interview, assessment and offer messages. Sent mail, newsletters and unrelated messages are excluded.</p>
@@ -23,7 +27,7 @@
                             <div class="small text-success"><i class="bi bi-arrow-repeat me-1"></i>Automatic job-email sync every 5 minutes</div>
                         </div>
                         <div class="d-flex gap-1">
-                            <form asp-action="StartImport" method="post">@Html.AntiForgeryToken()<input type="hidden" name="accountId" value="@acc.Id" /><button class="btn btn-sm btn-outline-primary">Import 30d</button></form>
+                            <form asp-action="StartImport" method="post">@Html.AntiForgeryToken()<input type="hidden" name="accountId" value="@acc.Id" /><button class="btn btn-sm btn-outline-primary">Rescan 30d</button></form>
                             <form asp-action="RevokeAccount" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@acc.Id" /><button class="btn btn-sm btn-outline-danger">Revoke</button></form>
                         </div>
                     </div>
