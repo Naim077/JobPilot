@@ -1,0 +1,115 @@
+@model CvImportReviewViewModel
+@{
+    ViewData["Title"] = "Review CV information";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="fw-bold mb-1">Review extracted CV information</h2>
+            <p class="text-muted mb-0">Check and correct the extracted values. Empty values will not be imported.</p>
+        </div>
+        <span class="badge text-bg-warning">User review required</span>
+    </div>
+
+    <form asp-action="Save" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="DocumentId" />
+        <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold bg-white">Personal information</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6"><label asp-for="PersonalInformation.FullName" class="form-label">Full name</label><input asp-for="PersonalInformation.FullName" class="form-control" /></div>
+                    <div class="col-md-6"><label asp-for="PersonalInformation.CvEmail" class="form-label">Email found in CV</label><input asp-for="PersonalInformation.CvEmail" class="form-control" readonly /><div class="form-text">Application forms use your authenticated JobPilot account email.</div></div>
+                    <div class="col-md-6"><label asp-for="PersonalInformation.Phone" class="form-label">Phone</label><input asp-for="PersonalInformation.Phone" class="form-control" /></div>
+                    <div class="col-md-6"><label asp-for="PersonalInformation.City" class="form-label">City</label><input asp-for="PersonalInformation.City" class="form-control" /></div>
+                    <div class="col-md-6"><label asp-for="PersonalInformation.Country" class="form-label">Country</label><input asp-for="PersonalInformation.Country" class="form-control" /></div>
+                    <div class="col-md-6"><label asp-for="PersonalInformation.Headline" class="form-label">Headline</label><input asp-for="PersonalInformation.Headline" class="form-control" /></div>
+                    <div class="col-12"><label asp-for="PersonalInformation.Summary" class="form-label">Professional summary</label><textarea asp-for="PersonalInformation.Summary" rows="3" class="form-control"></textarea></div>
+                    <div class="col-md-6"><label asp-for="PersonalInformation.Linkedin" class="form-label">LinkedIn</label><input asp-for="PersonalInformation.Linkedin" class="form-control" /></div>
+                    <div class="col-md-6"><label asp-for="PersonalInformation.Github" class="form-label">GitHub</label><input asp-for="PersonalInformation.Github" class="form-control" /></div>
+                    <div class="col-md-6"><label asp-for="PersonalInformation.Portfolio" class="form-label">Portfolio</label><input asp-for="PersonalInformation.Portfolio" class="form-control" /></div>
+                    <div class="col-md-6"><label asp-for="PersonalInformation.Website" class="form-label">Website</label><input asp-for="PersonalInformation.Website" class="form-control" /></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold bg-white">Education (@Model.Education.Count)</div>
+            <div class="card-body">
+                @for (var i = 0; i < Model.Education.Count; i++)
+                {
+                    <div class="border rounded p-3 mb-3">
+                        <div class="row g-2">
+                            <div class="col-md-6"><label asp-for="Education[i].Institution" class="form-label">Institution</label><input asp-for="Education[i].Institution" class="form-control" /></div>
+                            <div class="col-md-6"><label asp-for="Education[i].Degree" class="form-label">Degree</label><input asp-for="Education[i].Degree" class="form-control" /></div>
+                            <div class="col-md-6"><label asp-for="Education[i].FieldOfStudy" class="form-label">Field of study</label><input asp-for="Education[i].FieldOfStudy" class="form-control" /></div>
+                            <div class="col-md-3"><label asp-for="Education[i].StartDate" class="form-label">Start date</label><input asp-for="Education[i].StartDate" class="form-control" placeholder="YYYY-MM" /></div>
+                            <div class="col-md-3"><label asp-for="Education[i].EndDate" class="form-label">End date</label><input asp-for="Education[i].EndDate" class="form-control" placeholder="YYYY-MM" /></div>
+                            <div class="col-md-4"><label asp-for="Education[i].Grade" class="form-label">Grade</label><input asp-for="Education[i].Grade" class="form-control" /></div>
+                            <div class="col-md-8"><label asp-for="Education[i].Description" class="form-label">Description</label><input asp-for="Education[i].Description" class="form-control" /></div>
+                        </div>
+                    </div>
+                }
+                @if (Model.Education.Count == 0) { <p class="text-muted mb-0">No education records were extracted.</p> }
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold bg-white">Experience (@Model.Experience.Count)</div>
+            <div class="card-body">
+                @for (var i = 0; i < Model.Experience.Count; i++)
+                {
+                    <div class="border rounded p-3 mb-3">
+                        <div class="row g-2">
+                            <div class="col-md-6"><label asp-for="Experience[i].Company" class="form-label">Company</label><input asp-for="Experience[i].Company" class="form-control" /></div>
+                            <div class="col-md-6"><label asp-for="Experience[i].Title" class="form-label">Job title</label><input asp-for="Experience[i].Title" class="form-control" /></div>
+                            <div class="col-md-4"><label asp-for="Experience[i].StartDate" class="form-label">Start date</label><input asp-for="Experience[i].StartDate" class="form-control" placeholder="YYYY-MM" /></div>
+                            <div class="col-md-4"><label asp-for="Experience[i].EndDate" class="form-label">End date</label><input asp-for="Experience[i].EndDate" class="form-control" placeholder="YYYY-MM" /></div>
+                            <div class="col-md-4 form-check align-self-end ms-2"><input asp-for="Experience[i].IsCurrent" class="form-check-input" /><label asp-for="Experience[i].IsCurrent" class="form-check-label">Currently working here</label></div>
+                            <div class="col-12"><label asp-for="Experience[i].Description" class="form-label">Description</label><textarea asp-for="Experience[i].Description" rows="2" class="form-control"></textarea></div>
+                        </div>
+                    </div>
+                }
+                @if (Model.Experience.Count == 0) { <p class="text-muted mb-0">No experience records were extracted.</p> }
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold bg-white">Projects (@Model.Projects.Count)</div>
+            <div class="card-body">
+                @for (var i = 0; i < Model.Projects.Count; i++)
+                {
+                    <div class="border rounded p-3 mb-3">
+                        <div class="row g-2">
+                            <div class="col-md-6"><label asp-for="Projects[i].Name" class="form-label">Project name</label><input asp-for="Projects[i].Name" class="form-control" /></div>
+                            <div class="col-md-6"><label asp-for="Projects[i].Url" class="form-label">Project URL</label><input asp-for="Projects[i].Url" class="form-control" /></div>
+                            <div class="col-12"><label asp-for="Projects[i].TechnologiesCsv" class="form-label">Technologies (comma-separated)</label><input asp-for="Projects[i].TechnologiesCsv" class="form-control" /></div>
+                            <div class="col-12"><label asp-for="Projects[i].Description" class="form-label">Description</label><textarea asp-for="Projects[i].Description" rows="2" class="form-control"></textarea></div>
+                        </div>
+                    </div>
+                }
+                @if (Model.Projects.Count == 0) { <p class="text-muted mb-0">No projects were extracted.</p> }
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-semibold bg-white">Skills (@Model.Skills.Count)</div>
+            <div class="card-body">
+                @for (var i = 0; i < Model.Skills.Count; i++)
+                {
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6"><label asp-for="Skills[i].Name" class="form-label">Skill</label><input asp-for="Skills[i].Name" class="form-control" /></div>
+                        <div class="col-md-6"><label asp-for="Skills[i].Category" class="form-label">Category</label><input asp-for="Skills[i].Category" class="form-control" /></div>
+                    </div>
+                }
+                @if (Model.Skills.Count == 0) { <p class="text-muted mb-0">No skills were extracted.</p> }
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Confirm and import to Profile Vault</button>
+        <a asp-controller="ProfileVault" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</div>
