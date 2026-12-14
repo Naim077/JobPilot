@@ -320,6 +320,7 @@ public sealed class EmailRepository : IEmailRepository
 
     public async Task<IReadOnlyList<ImportJob>> GetImportJobsForUserAsync(Guid userId, CancellationToken cancellationToken = default)
         => await _context.ImportJobs
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(j => j.UserId == userId)
             .OrderByDescending(j => j.CreatedAt)
