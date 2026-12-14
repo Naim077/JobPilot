@@ -28,12 +28,14 @@ public sealed class EmailIntegrationController : AuthorizedControllerBase
         var accountsRes = await _facade.Emails.GetConnectedAccountsAsync(CurrentUserId, cancellationToken);
         var reviewRes = await _facade.Emails.GetMessagesNeedingReviewAsync(CurrentUserId, 50, cancellationToken);
         var appsRes = await _facade.Applications.GetTrackerAsync(CurrentUserId, new ApplicationTrackerFilter(PageSize: 50), cancellationToken);
+        var importJobsRes = await _facade.Emails.GetMailboxImportJobsAsync(CurrentUserId, cancellationToken);
 
         return View(new EmailIntegrationIndexViewModel
         {
             ConnectedAccounts = accountsRes.Value ?? [],
             MessagesNeedingReview = reviewRes.Value ?? [],
-            RecentApplications = appsRes.Value?.Items ?? []
+            RecentApplications = appsRes.Value?.Items ?? [],
+            ImportJobs = importJobsRes.Value ?? []
         });
     }
 
@@ -56,6 +58,7 @@ public sealed class EmailIntegrationController : AuthorizedControllerBase
             Scopes = UiFormatters.SplitCsv(form.ScopesCsv),
             AccessTokenEnc = accessBytes,
             RefreshTokenEnc = refreshBytes,
+            TokenExpiresAt = DateTimeOffset.UtcNow.AddSeconds(Math.Clamp(form.TokenLifetimeSeconds, 60, 86400)),
             Status = ConnectedAccountStatus.Active
         };
 

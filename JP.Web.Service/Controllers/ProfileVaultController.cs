@@ -1,7 +1,10 @@
 using JP.Entities.Enums;
+using JP.Entities.Identity;
 using JP.Entities.Profiles;
 using JP.Facade.Interface;
+using JP.Web.Service.Contracts;
 using JP.Web.Service.Infrastructure;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JP.Web.Service.Controllers;
@@ -10,8 +13,13 @@ namespace JP.Web.Service.Controllers;
 public sealed class ProfileVaultController : ApiControllerBase
 {
     private readonly IJobPilotFacade _facade;
+    private readonly UserManager<AppUser> _userManager;
 
-    public ProfileVaultController(IJobPilotFacade facade) => _facade = facade;
+    public ProfileVaultController(IJobPilotFacade facade, UserManager<AppUser> userManager)
+    {
+        _facade = facade;
+        _userManager = userManager;
+    }
 
     [HttpGet("profile")]
     public async Task<ActionResult<Profile?>> GetProfile(CancellationToken cancellationToken)
@@ -155,4 +163,53 @@ public sealed class ProfileVaultController : ApiControllerBase
     [HttpDelete("answer-bank/{id:guid}")]
     public async Task<IActionResult> DeleteAnswerBankItem(Guid id, CancellationToken cancellationToken)
         => FromFacadeResult(await _facade.ProfileVault.DeleteAnswerBankItemAsync(CurrentUserId, id, cancellationToken));
+    /// <summary>
+    /// Supplies verified profile values to the JobPilot form-filling worker.
+    /// It never uses an email address parsed from a CV; email comes from Identity.
+    /// </summary>
+    [HttpGet("autofill")]
+    public async Task<ActionResult<ProfileAutofillResponse>> GetAutofillData(CancellationToken cancellationToken)
+    {
+        var profile = (await _facade.ProfileVault.GetProfileAsync(CurrentUserId, cancellationToken)).Value;
+        var educations = (await _facade.ProfileVault.GetEducationsAsync(CurrentUserId, cancellationToken)).Value ?? [];
+        var experiences = (await _facade.ProfileVault.GetExperiencesAsync(CurrentUserId, cancellationToken)).Value ?? [];
+        var projects = (await _facade.ProfileVault.GetProjectsAsync(CurrentUserId, cancellationToken)).Value ?? [];
+        var skills = (await _facade.ProfileVault.GetSkillsAsync(CurrentUserId, cancellationToken)).Value ?? [];
+        var answers = (await _facade.ProfileVault.GetAnswerBankAsync(CurrentUserId, cancellationToken: cancellationToken)).Value ?? [];
+        var identityUser = await _userManager.FindByIdAsync(CurrentUserId.ToString());
+
+        var nameParts = (profile?.FullName ?? identityUser?.DisplayName ?? string.Empty)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var fullName = profile?.FullName ?? identityUser?.DisplayName;
+        var fields = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["full_name"] = fullName,
+            ["first_name"] = nameParts.FirstOrDefault(),
+            ["last_name"] = nameParts.Length > 1 ? string.Join(' ', nameParts.Skip(1)) : null,
+            ["email"] = identityUser?.Email,
+            ["phone"] = profile?.Phone,
+            ["city"] = profile?.City,
+            ["country"] = profile?.Country,
+            ["location"] = string.Join(", ", new[] { profile?.City, profile?.Country }.Where(x => !string.IsNullOrWhiteSpace(x))),
+            ["headline"] = profile?.Headline,
+            ["summary"] = profile?.Summary,
+            ["linkedin"] = profile?.Links?.Linkedin,
+            ["github"] = profile?.Links?.Github,
+            ["portfolio"] = profile?.Links?.Portfolio,
+            ["website"] = profile?.Links?.Website,
+            ["skills"] = string.Join(", ", skills.Select(x => x.Name)),
+            ["education"] = string.Join("; ", educations.Select(x =>
+                string.Join(" - ", new[] { x.Degree, x.FieldOfStudy, x.Institution }.Where(v => !string.IsNullOrWhiteSpace(v))))),
+            ["experience"] = string.Join("; ", experiences.Select(x =>
+                string.Join(" - ", new[] { x.Title, x.Company }.Where(v => !string.IsNullOrWhiteSpace(v))))),
+            ["projects"] = string.Join("; ", projects.Select(x => x.Name))
+        };
+
+        var answerBank = answers
+            .GroupBy(x => x.QuestionKey, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Last().AnswerText, StringComparer.OrdinalIgnoreCase);
+
+        return Ok(new ProfileAutofillResponse(fields, answerBank, skills.Select(x => x.Name).ToArray()));
+    }
+
 }

@@ -69,6 +69,7 @@ public interface IEmailRepository
     Task<ImportJob?> GetImportJobByIdAsync(Guid userId, Guid importJobId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<ImportJob>> GetImportJobsForUserAsync(Guid userId, CancellationToken cancellationToken = default);
     Task AddImportJobAsync(ImportJob importJob, CancellationToken cancellationToken = default);
+    Task<ImportJob?> TryClaimNextImportJobAsync(CancellationToken cancellationToken = default);
     Task UpdateImportJobProgressAsync(
         Guid importJobId,
         ImportJobStatus status,

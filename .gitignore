@@ -361,3 +361,5 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Shared ASP.NET Core Data Protection key ring (contains encryption keys)
+JP.Web.UI/App_Data/DataProtection-Keys/
