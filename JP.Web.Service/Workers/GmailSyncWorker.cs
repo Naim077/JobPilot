@@ -485,6 +485,9 @@ public sealed class GmailSyncWorker : BackgroundService
 
     private static void AppendPartText(GmailMessagePart part, StringBuilder builder)
     {
+        if (!string.IsNullOrWhiteSpace(part.FileName))
+            return; // Attachments are not needed to classify application correspondence.
+
         var mimeType = part.MimeType ?? string.Empty;
 
         if (part.Body?.Data is { Length: > 0 } data &&
