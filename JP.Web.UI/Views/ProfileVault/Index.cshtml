@@ -1,7 +1,12 @@
 @model ProfileVaultIndexViewModel
 @{ ViewData["Title"] = "Profile Vault"; }
 
-<h2 class="fw-bold mb-3">Profile &amp; Document Vault</h2>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 class="fw-bold mb-0">Profile &amp; Document Vault</h2>
+    <a asp-controller="CvAutofill" asp-action="Upload" class="btn btn-primary btn-sm">
+        <i class="bi bi-file-earmark-person me-1"></i> Import CV with AI
+    </a>
+</div>
 
 <div class="row g-4">
     <div class="col-lg-6">
