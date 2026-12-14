@@ -19,6 +19,7 @@ public sealed class JobRelatedEmailClassifier
         "application received",
         "application update",
         "update on your application",
+        "application for",
         "regarding your application",
         "your candidacy",
         "candidate for the",
@@ -51,7 +52,7 @@ public sealed class JobRelatedEmailClassifier
     [
         "job application", "application for", "position", "vacancy", "career opportunity",
         "job opportunity", "job opening", "hiring", "recruitment", "employment",
-        "candidate", "applicant", "job alert", "new jobs matching"
+        "candidate", "applicant", "interview", "job alert", "new jobs matching"
     ];
 
     private static readonly string[] NewsletterSignals =
