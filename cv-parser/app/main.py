@@ -4,12 +4,16 @@ import logging
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.extractors import extract_resume_text
 from app.gemini_client import extract_cv_with_gemini
 from app.schemas import CvExtraction
+
+load_dotenv()
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("jobpilot.cv_parser")
