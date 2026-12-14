@@ -186,6 +186,9 @@ public sealed class GmailMessageResource
 
 public sealed class GmailMessagePart
 {
+    [JsonPropertyName("filename")]
+    public string? FileName { get; set; }
+
     [JsonPropertyName("mimeType")]
     public string? MimeType { get; set; }
 
