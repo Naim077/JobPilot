@@ -49,7 +49,7 @@
             <div class="card-body">
                 @if (Model.ImportJobs.Count == 0)
                 {
-                    <p class="text-muted small mb-0">No mailbox import jobs yet. Click Import 30d beside a connected Gmail account.</p>
+                    <p class="text-muted small mb-0">No mailbox import jobs yet. Connect Gmail with Continue with Google to queue the first 30-day scan automatically.</p>
                 }
                 @foreach (var job in Model.ImportJobs.Take(10))
                 {
