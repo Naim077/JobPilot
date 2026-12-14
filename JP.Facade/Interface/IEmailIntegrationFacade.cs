@@ -46,6 +46,9 @@ public interface IEmailIntegrationFacade
         DateTimeOffset syncedAt,
         CancellationToken cancellationToken = default);
 
+    Task<FacadeResult<int>> QueueDueMailboxSyncJobsAsync(
+        DateTimeOffset dueBeforeUtc,
+        CancellationToken cancellationToken = default);
     Task<FacadeResult<ImportJob>> StartMailboxImportAsync(ImportJob importJob, CancellationToken cancellationToken = default);
     Task<FacadeResult<int>> PurgeExpiredSnippetsAsync(CancellationToken cancellationToken = default);
 }
