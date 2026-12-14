@@ -240,7 +240,11 @@ public sealed class EmailIntegrationFacade : IEmailIntegrationFacade
         CancellationToken cancellationToken = default)
     {
         await _uow.Emails.UpdateSyncStateAsync(
-            accountId, syncCursor: null, syncedAt, lastError: null, cancellationToken: cancellationToken);
+            accountId,
+            syncCursor: null,
+            syncedAt: syncedAt,
+            lastError: null,
+            cancellationToken: cancellationToken);
         await _uow.SaveChangesAsync(cancellationToken);
         return FacadeResult.Success();
     }
